@@ -1,0 +1,109 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <title>AIJAZ RACER</title>
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <style>
+        body { margin: 0; background: #000; overflow: hidden; touch-action: none; font-family: 'Arial Black', sans-serif; }
+        canvas { display: block; background: #333; margin: 0 auto; border-left: 5px solid #fff; border-right: 5px solid #fff; }
+        #ui { position: absolute; top: 15px; width: 100%; text-align: center; color: #FFD700; font-size: 24px; font-weight: bold; pointer-events: none; text-shadow: 2px 2px #000; }
+        #menu { position: absolute; top: 50%; left: 50%; transform: translate(-50%, -50%); text-align: center; background: rgba(0,0,0,0.95); padding: 35px; border: 4px solid #f00; border-radius: 20px; width: 80%; color: white; }
+        button { background: #f00; color: white; border: none; padding: 15px 40px; font-size: 22px; font-weight: bold; border-radius: 50px; cursor: pointer; border-bottom: 5px solid #900; }
+    </style>
+</head>
+<body>
+    <div id="ui">SCORE: <span id="s">0</span></div>
+    <div id="menu"><h1>AIJAZ RACER</h1><p>SMALL CARS & FACEBOOK LOOK</p><button onclick="start()">START RACE</button></div>
+    <canvas id="c"></canvas>
+
+<script>
+    const canvas = document.getElementById("c");
+    const ctx = canvas.getContext("2d");
+    const sE = document.getElementById("s");
+    const menu = document.getElementById("menu");
+
+    canvas.width = Math.min(window.innerWidth, 400);
+    canvas.height = window.innerHeight;
+
+    let score = 0, active = false, lineOffset = 0;
+    // گاڑی کی چوڑائی 32، اور لمبائی اب 65 کر دی گئی ہے (چھوٹی لک کے لیے)
+    let car = { x: canvas.width/2 - 16, y: canvas.height - 120, w: 32, h: 65 };
+    let enemies = [];
+
+    // --- چھوٹی اور گول (Round) گاڑیوں کا ڈیزائن ---
+    function drawSmallRoundCar(x, y, color) {
+        ctx.fillStyle = color;
+        
+        // گول باڈی (Rounded Sleek Body) - لمبائی 65 کے لیے گولائی
+        const r = 10; 
+        ctx.beginPath();
+        ctx.moveTo(x + r, y);
+        ctx.lineTo(x + 32 - r, y);
+        ctx.quadraticCurveTo(x + 32, y, x + 32, y + r);
+        ctx.lineTo(x + 32, y + 65 - r);
+        ctx.quadraticCurveTo(x + 32, y + 65, x + 32 - r, y + 65);
+        ctx.lineTo(x + r, y + 65);
+        ctx.quadraticCurveTo(x, y + 65, x, y + 65 - r);
+        ctx.lineTo(x, y + r);
+        ctx.quadraticCurveTo(x, y, x + r, y);
+        ctx.closePath();
+        ctx.fill();
+
+        // کالے شیشے (Black Windows)
+        ctx.fillStyle = "#000";
+        ctx.fillRect(x + 5, y + 10, 22, 18); // Front Window
+        ctx.fillRect(x + 5, y + 48, 22, 8);  // Back Window
+
+        // ٹائر (چھوٹے اور گول)
+        ctx.fillStyle = "#000";
+        ctx.fillRect(x-3, y+10, 3, 12); ctx.fillRect(x+32, y+10, 3, 12);
+        ctx.fillRect(x-3, y+45, 3, 12); ctx.fillRect(x+32, y+45, 3, 12);
+    }
+
+    function start() { menu.style.display = "none"; score = 0; enemies = []; active = true; loop(); }
+
+    // فنگر کنٹرول اور بارڈر کنٹرول
+    canvas.addEventListener('touchmove', (e) => {
+        if(!active) return;
+        let touchX = e.touches[0].clientX - canvas.getBoundingClientRect().left;
+        car.x = touchX - car.w/2;
+        // وائٹ لائن (بارڈر) سے باہر نہ جائے
+        if(car.x < 10) car.x = 10;
+        if(car.x > canvas.width - 42) car.x = canvas.width - 42;
+        e.preventDefault();
+    }, {passive: false});
+
+    function loop() {
+        if (!active) return;
+        ctx.fillStyle = "#333"; ctx.fillRect(0,0,canvas.width, canvas.height);
+        
+        // ہائی وے لائنز
+        ctx.strokeStyle = "#fff"; ctx.lineWidth = 4; ctx.setLineDash([40, 40]);
+        ctx.lineDashOffset = -lineOffset;
+        [canvas.width*0.33, canvas.width*0.66].forEach(x => {
+            ctx.beginPath(); ctx.moveTo(x, 0); ctx.lineTo(x, canvas.height); ctx.stroke();
+        });
+        lineOffset = (lineOffset + 12) % 80;
+
+        drawSmallRoundCar(car.x, car.y, "#FF0000"); // پلیئر کی لال گاڑی
+
+        // دشمن گاڑیاں
+        if (Math.random() < 0.03) {
+            let colors = ["#FFFF00", "#00BFFF", "#9370DB", "#00FF00"];
+            enemies.push({ x: Math.random()*(canvas.width-32), y: -100, c: colors[Math.floor(Math.random()*colors.length)] });
+        }
+
+        enemies.forEach((e, i) => {
+            e.y += 8; // رفتار
+            drawSmallRoundCar(e.x, e.y, e.c);
+            if (e.y > canvas.height) { enemies.splice(i,1); score++; sE.innerText = score; }
+            if (car.x < e.x + 32 && car.x + 32 > e.x && car.y < e.y + 65 && car.y + 65 > e.y) {
+                active = false; menu.style.display = "block"; menu.innerHTML = "<h1>CRASHED!</h1><p>SCORE: "+score+"</p><button onclick='location.reload()'>START AGAIN</button>";
+            }
+        });
+        requestAnimationFrame(loop);
+    }
+</script>
+</body>
+</html>
+
